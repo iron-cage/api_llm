@@ -179,7 +179,7 @@ async fn integration_tool_choice_any_mode()
   assert!( !response.id.is_empty() );
 
   // Check that model used a tool (check type field in response content)
-  let has_tool_use = response.content.iter().any( |c| c.r#type == "tool_use" );
+  let has_tool_use = response.content.iter().any( |c| c.content_type() == "tool_use" );
   assert!( has_tool_use, "INTEGRATION: ANY mode must force tool use" );
 
   println!( "✅ Tool choice ANY mode test passed!" );
@@ -232,7 +232,7 @@ async fn integration_tool_choice_none_mode()
   assert!( !response.id.is_empty() );
 
   // Check that no tools were used (check type field in response content)
-  let has_tool_use = response.content.iter().any( |c| c.r#type == "tool_use" );
+  let has_tool_use = response.content.iter().any( |c| c.content_type() == "tool_use" );
   assert!( !has_tool_use, "INTEGRATION: NONE mode must prevent tool use" );
 
   println!( "✅ Tool choice NONE mode test passed!" );

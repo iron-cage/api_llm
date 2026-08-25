@@ -67,7 +67,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
             Ok(response) => {
                 if let Some(text_content) = response.content.first()
                 {
-                    if let Some(text) = &text_content.text
+                    if let Some(text) = text_content.text()
                     {
                         // Simulate streaming effect by printing with delays
                         let words : Vec< &str > = text.split_whitespace().collect();
@@ -86,7 +86,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
                         println!("\n");
                         
                         // Add Claude's response to conversation history
-                        conversation_history.push(Message::assistant(text.clone()));
+                        conversation_history.push(Message::assistant(text.to_string()));
                         
                         // Keep conversation history manageable (last 12 messages)
                         if conversation_history.len() > 12

@@ -208,10 +208,10 @@ async fn test_response_structure_parsing()
   };
 
   let content = vec![
-    the_module::ResponseContent
+    the_module::ResponseContent::Text
     {
       r#type : "text".to_string(),
-      text : Some( "Generated content here".to_string() ),
+      text : "Generated content here".to_string(),
     }
   ];
 
@@ -228,7 +228,7 @@ async fn test_response_structure_parsing()
   };
 
   assert_eq!( response.id, "msg_content_123" );
-  assert_eq!( response.content[0].text.as_deref(), Some( "Generated content here" ) );
+  assert_eq!( response.content[0].text(), Some( "Generated content here" ) );
   assert_eq!( response.usage.input_tokens + response.usage.output_tokens, 100 );
 }
 
@@ -345,9 +345,9 @@ async fn integration_content_generation_temperature_control()
   assert!( !low_response.content.is_empty() );
   assert!( !high_response.content.is_empty() );
 
-  let low_content = low_response.content[0].text.as_ref()
+  let low_content = low_response.content[0].text()
     .expect( "Low temp response must have text" );
-  let high_content = high_response.content[0].text.as_ref()
+  let high_content = high_response.content[0].text()
     .expect( "High temp response must have text" );
 
   // Both should contain story content

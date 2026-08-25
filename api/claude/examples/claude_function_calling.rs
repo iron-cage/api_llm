@@ -96,10 +96,10 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
     
     for (i, content) in response.content.iter().enumerate()
     {
-        match content.r#type.as_str()
+        match content.content_type()
         {
             "text" => {
-                if let Some(text) = &content.text
+                if let Some(text) = content.text()
                 {
                     println!("💬 Text Response {}:", i + 1);
                     println!("{text}");
@@ -109,7 +109,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
             "tool_use" => {
                 println!("🔧 Tool Call {} detected (detailed parsing not implemented in this example)", i + 1);
             }
-            _ => { let content_type = &content.r#type; println!("📄 Other content type : {content_type}"); }
+            _ => { let content_type = content.content_type(); println!("📄 Other content type : {content_type}"); }
         }
     }
     

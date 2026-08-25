@@ -117,7 +117,7 @@ async fn test_live_token_authentication_verification()
   assert_eq!( response.role, "assistant", "INTEGRATION FAILURE: Response role must be 'assistant'" );
   assert_eq!( response.model, "claude-haiku-4-5-20251001", "INTEGRATION FAILURE: Model mismatch" );
   assert!( !response.content.is_empty(), "INTEGRATION FAILURE: Response must have content" );
-  assert_eq!( response.content[0].r#type, "text", "INTEGRATION FAILURE: Content type must be 'text'" );
+  assert_eq!( response.content[0].content_type(), "text", "INTEGRATION FAILURE: Content type must be 'text'" );
   assert!( response.usage.input_tokens > 0, "INTEGRATION FAILURE: Must track input tokens" );
   assert!( response.usage.output_tokens > 0, "INTEGRATION FAILURE: Must track output tokens" );
   
@@ -126,7 +126,7 @@ async fn test_live_token_authentication_verification()
   println!( "   Response time : {auth_duration:?}" );
   println!( "   Model : {}", response.model );
   println!( "   Token usage : {} in, {} out", response.usage.input_tokens, response.usage.output_tokens );
-  if let Some( text ) = &response.content[0].text
+  if let Some( text ) = response.content[0].text()
   {
     println!( "   Content preview : {}", &text[..core::cmp::min( 50, text.len() )] );
   }

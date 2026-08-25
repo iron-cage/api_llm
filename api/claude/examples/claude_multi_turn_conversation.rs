@@ -75,7 +75,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
 
   // Extract and display response
   let ai_response1 = response1.content.first()
-    .and_then( |content| content.text.as_ref() )
+    .and_then( |content| content.text() )
     .ok_or( "No text content in response" )?;
 
   println!( "\nAI: {ai_response1}" );
@@ -85,7 +85,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
     role : Role::Assistant,
     content : vec![ Content::Text {
       r#type : "text".to_string(),
-      text : ai_response1.clone(),
+      text : ai_response1.to_string(),
     } ],
     cache_control : None,
   });
@@ -119,7 +119,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
 
   // Extract and display response
   let ai_response2 = response2.content.first()
-    .and_then( |content| content.text.as_ref() )
+    .and_then( |content| content.text() )
     .ok_or( "No text content in response" )?;
 
   println!( "\nAI: {ai_response2}" );
@@ -129,7 +129,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
     role : Role::Assistant,
     content : vec![ Content::Text {
       r#type : "text".to_string(),
-      text : ai_response2.clone(),
+      text : ai_response2.to_string(),
     } ],
     cache_control : None,
   });
@@ -163,7 +163,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
 
   // Extract and display response
   let ai_response3 = response3.content.first()
-    .and_then( |content| content.text.as_ref() )
+    .and_then( |content| content.text() )
     .ok_or( "No text content in response" )?;
 
   println!( "\nAI: {ai_response3}" );

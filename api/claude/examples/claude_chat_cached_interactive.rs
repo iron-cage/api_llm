@@ -270,7 +270,7 @@ The cache lasts for 5 minutes and significantly reduces input token costs.";
         // Extract assistant response
         let assistant_text = response.content
           .first()
-          .and_then( | c | c.text.clone() )
+          .and_then( | c | c.text().map( str::to_string ) )
           .unwrap_or_else( || "[No response]".to_string() );
 
         println!( "\n🤖 Claude : {assistant_text}" );

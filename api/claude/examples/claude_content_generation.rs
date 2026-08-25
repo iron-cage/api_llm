@@ -36,7 +36,7 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
     println!("{}", "=".repeat(60));
     if let Some(text_content) = response.content.first()
     {
-        if let Some(text) = &text_content.text
+        if let Some(text) = text_content.text()
         {
             println!("{text}");
         }

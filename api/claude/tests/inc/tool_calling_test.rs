@@ -536,8 +536,8 @@ async fn integration_tool_calling_real_math_tool()
 
   // Check if the response contains tool usage or calculation result
   let has_tool_or_math = response.content.iter().any( |content| {
-    content.r#type == "tool_use" || 
-    content.text.as_ref().is_some_and( |text| 
+    content.content_type() == "tool_use" ||
+    content.text().is_some_and( |text|
       text.contains( "105" ) || text.contains( "calculator" ) || text.contains( "15" )
     )
   } );
@@ -548,8 +548,8 @@ async fn integration_tool_calling_real_math_tool()
   println!( "   Response has {} content blocks", response.content.len() );
   for ( i, content ) in response.content.iter().enumerate()
   {
-    println!( "   Content {i}: type={}", content.r#type );
-    if let Some( text ) = &content.text
+    println!( "   Content {i}: type={}", content.content_type() );
+    if let Some( text ) = content.text()
     {
       println!( "     Text : {text}" );
     }
@@ -621,8 +621,8 @@ async fn integration_tool_calling_multiple_tools()
 
   // Should either use a tool (tool_use block) or provide a text answer with math
   let has_math_response = response.content.iter().any( |content| {
-    content.r#type == "tool_use"
-      || content.text.as_ref().is_some_and( |text|
+    content.content_type() == "tool_use"
+      || content.text().is_some_and( |text|
         text.contains( "105" ) || text.contains( "calculator" ) || text.contains( "15" )
       )
   } );

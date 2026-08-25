@@ -201,9 +201,9 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
         {
           if let Some( content ) = response.content.first()
           {
-            if content.r#type == "text"
+            if content.is_text()
             {
-              if let Some( text ) = &content.text
+              if let Some( text ) = content.text()
               {
                 // Simulate streaming by printing words with realistic delays
                 let words : Vec< &str > = text.split_whitespace().collect();

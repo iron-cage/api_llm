@@ -513,7 +513,7 @@ async fn integration_vision_real_image_processing()
   assert!( response.usage.input_tokens > 0, "Vision API must track input tokens" );
   assert!( response.usage.output_tokens > 0, "Vision API must track output tokens" );
   
-  let content_text = response.content[0].text.as_ref()
+  let content_text = response.content[0].text()
     .expect( "Vision response must have text content" );
   
   // Verify the API processed the image (should mention color/image analysis)
@@ -578,7 +578,7 @@ async fn integration_vision_mixed_content_real_api()
   assert!( response.usage.input_tokens > 0 );
   assert!( response.usage.output_tokens > 0 );
   
-  let content_text = response.content[0].text.as_ref()
+  let content_text = response.content[0].text()
     .expect( "Mixed content response must have text" );
     
   // Should acknowledge both the text instruction and image analysis

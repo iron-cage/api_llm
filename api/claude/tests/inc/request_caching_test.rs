@@ -134,10 +134,10 @@ mod request_caching_functionality_tests
       id : "msg_123".to_string(),
       r#type : "message".to_string(),
       role : "assistant".to_string(),
-      content : vec![ the_module::ResponseContent
+      content : vec![ the_module::ResponseContent::Text
       {
         r#type : "text".to_string(),
-        text : Some( "Cached response".to_string() ),
+        text : "Cached response".to_string(),
       } ],
       model : "claude-haiku-4-5-20251001".to_string(),
       stop_reason : Some( "end_turn".to_string() ),
@@ -191,10 +191,10 @@ mod request_caching_functionality_tests
       id : "msg_exp".to_string(),
       r#type : "message".to_string(),
       role : "assistant".to_string(),
-      content : vec![ the_module::ResponseContent
+      content : vec![ the_module::ResponseContent::Text
       {
         r#type : "text".to_string(),
-        text : Some( "This will expire".to_string() ),
+        text : "This will expire".to_string(),
       } ],
       model : "claude-haiku-4-5-20251001".to_string(),
       stop_reason : Some( "end_turn".to_string() ),
@@ -281,10 +281,10 @@ mod request_caching_functionality_tests
         id : format!( "msg_{}", i + 1 ),
         r#type : "message".to_string(),
         role : "assistant".to_string(),
-        content : vec![ the_module::ResponseContent
+        content : vec![ the_module::ResponseContent::Text
         {
           r#type : "text".to_string(),
-          text : Some( format!( "Response {}", i + 1 ) ),
+          text : format!( "Response {}", i + 1 ),
         } ],
         model : "claude-haiku-4-5-20251001".to_string(),
         stop_reason : Some( "end_turn".to_string() ),
@@ -335,10 +335,10 @@ mod request_caching_functionality_tests
       id : "msg_inv".to_string(),
       r#type : "message".to_string(),
       role : "assistant".to_string(),
-      content : vec![ the_module::ResponseContent
+      content : vec![ the_module::ResponseContent::Text
       {
         r#type : "text".to_string(),
-        text : Some( "To be invalidated".to_string() ),
+        text : "To be invalidated".to_string(),
       } ],
       model : "claude-haiku-4-5-20251001".to_string(),
       stop_reason : Some( "end_turn".to_string() ),
@@ -394,10 +394,10 @@ mod request_caching_functionality_tests
       id : "msg_metrics".to_string(),
       r#type : "message".to_string(),
       role : "assistant".to_string(),
-      content : vec![ the_module::ResponseContent
+      content : vec![ the_module::ResponseContent::Text
       {
         r#type : "text".to_string(),
-        text : Some( "Metrics response".to_string() ),
+        text : "Metrics response".to_string(),
       } ],
       model : "claude-haiku-4-5-20251001".to_string(),
       stop_reason : Some( "end_turn".to_string() ),
@@ -489,10 +489,10 @@ mod request_caching_integration_tests
         id : format!( "msg_{i}" ),
         r#type : "message".to_string(),
         role : "assistant".to_string(),
-        content : vec![ the_module::ResponseContent
+        content : vec![ the_module::ResponseContent::Text
         {
           r#type : "text".to_string(),
-          text : Some( format!( "Response {i}" ) ),
+          text : format!( "Response {i}" ),
         } ],
         model : "claude-haiku-4-5-20251001".to_string(),
         stop_reason : Some( "end_turn".to_string() ),

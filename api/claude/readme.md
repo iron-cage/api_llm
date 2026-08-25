@@ -20,6 +20,7 @@ This ensures lightweight, containerized deployments and eliminates operational c
 
 Key principles:
 - **API Transparency**: One-to-one mapping with Claude API endpoints
+- **Full Field Fidelity**: response types must capture every field the wire API can return, not just the ones a current accessor happens to use — an incomplete response type is a silent violation of API Transparency. Prefer an untagged enum (`#[serde(untagged)]`, see `ResponseContent`) over a flat struct with optional fields for anything shaped like "one of several kinds of block": it fails loudly on an unmodeled variant instead of silently dropping fields, and it's structurally impossible to under-declare a variant's own fields the way an all-optional flat struct can
 - **Zero Automatic Behavior**: No implicit decision-making or magic thresholds
 - **Explicit Control**: Developer decides when, how, and why operations occur
 - **Configurable Reliability**: Enterprise features available through explicit configuration

@@ -241,14 +241,71 @@ async fn test_message_content_deserialization()
 async fn test_response_content_structure()
 {
   // Test ResponseContent structure
-  let content = the_module::ResponseContent
+  let content = the_module::ResponseContent::Text
   {
     r#type : "text".to_string(),
-    text : Some( "This is a response".to_string() ),
+    text : "This is a response".to_string(),
   };
-  
-  assert_eq!( content.r#type, "text" );
-  assert_eq!( content.text.as_deref(), Some( "This is a response" ) );
+
+  assert_eq!( content.content_type(), "text" );
+  assert_eq!( content.text(), Some( "This is a response" ) );
+}
+
+#[ cfg( feature = "tools" ) ]
+#[ tokio::test ]
+async fn test_response_content_deserializes_tool_use_block_from_raw_json()
+{
+  // Regression test: ResponseContent used to be a flat struct with only
+  // { type, text }, so a real tool_use block silently lost id/name/input during
+  // deserialization (the gap uni_anthropic's raw-HTTP bypass worked around).
+  // Deserializing real API JSON shape here, not constructing the Rust enum
+  // directly, is what would have caught that bug.
+  let json = r#"{ "type" : "tool_use", "id" : "toolu_01A2B3", "name" : "get_weather", "input" : { "location" : "Boston" } }"#;
+  let content : the_module::ResponseContent = serde_json::from_str( json )
+    .expect( "tool_use content block must deserialize" );
+
+  assert!( content.is_tool_use() );
+  assert_eq!( content.content_type(), "tool_use" );
+  assert_eq!( content.tool_use_id(), Some( "toolu_01A2B3" ) );
+  assert_eq!( content.tool_name(), Some( "get_weather" ) );
+  assert_eq!( content.tool_input(), Some( &serde_json::json!( { "location" : "Boston" } ) ) );
+  assert_eq!( content.text(), None );
+}
+
+#[ cfg( feature = "tools" ) ]
+#[ tokio::test ]
+async fn test_create_message_response_deserializes_mixed_text_and_tool_use_content()
+{
+  // Proves declaration order (Text before ToolUse) resolves correctly for a
+  // realistic multi-block response mixing both kinds, matching how Claude
+  // actually replies when it explains itself before invoking a tool.
+  let json = r#"
+  {
+    "id" : "msg_mixed",
+    "type" : "message",
+    "role" : "assistant",
+    "content" :
+    [
+      { "type" : "text", "text" : "Let me check the weather for you." },
+      { "type" : "tool_use", "id" : "toolu_01A2B3", "name" : "get_weather", "input" : { "location" : "Boston" } }
+    ],
+    "model" : "claude-sonnet-4-6",
+    "stop_reason" : "tool_use",
+    "stop_sequence" : null,
+    "usage" : { "input_tokens" : 20, "output_tokens" : 15 }
+  }
+  "#;
+  let response : the_module::CreateMessageResponse = serde_json::from_str( json )
+    .expect( "mixed text+tool_use response must deserialize" );
+
+  assert_eq!( response.content.len(), 2 );
+  assert!( response.content[ 0 ].is_text() );
+  assert_eq!( response.content[ 0 ].text(), Some( "Let me check the weather for you." ) );
+  assert!( response.content[ 1 ].is_tool_use() );
+  assert_eq!( response.content[ 1 ].tool_name(), Some( "get_weather" ) );
+  assert_eq!( response.content[ 1 ].tool_input(), Some( &serde_json::json!( { "location" : "Boston" } ) ) );
+  // text() must still find the text block even though it isn't the only block
+  assert_eq!( response.text(), Some( "Let me check the weather for you." ) );
 }
 
 #[ tokio::test ]
@@ -277,10 +334,10 @@ async fn test_create_message_response_structure()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent
+      the_module::ResponseContent::Text
       {
         r#type : "text".to_string(),
-        text : Some( "Test response".to_string() ),
+        text : "Test response".to_string(),
       }
     ],
     model : "claude-sonnet-4-5-20250929".to_string(),
@@ -350,7 +407,7 @@ async fn test_create_message_response_text_with_text_content()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent { r#type : "text".to_string(), text : Some( "Hello!" .to_string() ) },
+      the_module::ResponseContent::Text { r#type : "text".to_string(), text : "Hello!".to_string() },
     ],
     model : "claude-haiku-4-5-20251001".to_string(),
     stop_reason : Some( "end_turn".to_string() ),
@@ -389,6 +446,7 @@ async fn test_create_message_response_text_with_empty_content()
   assert_eq!( response.text(), None, "Empty content must return None from text()" );
 }
 
+#[ cfg( feature = "tools" ) ]
 #[ tokio::test ]
 async fn test_create_message_response_text_with_non_text_content()
 {
@@ -399,7 +457,13 @@ async fn test_create_message_response_text_with_non_text_content()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent { r#type : "tool_use".to_string(), text : None },
+      the_module::ResponseContent::ToolUse
+      {
+        r#type : "tool_use".to_string(),
+        id : "toolu_01".to_string(),
+        name : "get_weather".to_string(),
+        input : serde_json::json!( { "location" : "Boston" } ),
+      },
     ],
     model : "claude-haiku-4-5-20251001".to_string(),
     stop_reason : Some( "tool_use".to_string() ),
@@ -425,8 +489,8 @@ async fn test_create_message_response_text_returns_first_text_block()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent { r#type : "text".to_string(), text : Some( "first".to_string() ) },
-      the_module::ResponseContent { r#type : "text".to_string(), text : Some( "second".to_string() ) },
+      the_module::ResponseContent::Text { r#type : "text".to_string(), text : "first".to_string() },
+      the_module::ResponseContent::Text { r#type : "text".to_string(), text : "second".to_string() },
     ],
     model : "claude-haiku-4-5-20251001".to_string(),
     stop_reason : Some( "end_turn".to_string() ),
@@ -451,7 +515,7 @@ async fn test_create_message_response_is_truncated_max_tokens()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent { r#type : "text".to_string(), text : Some( "truncated...".to_string() ) },
+      the_module::ResponseContent::Text { r#type : "text".to_string(), text : "truncated...".to_string() },
     ],
     model : "claude-haiku-4-5-20251001".to_string(),
     stop_reason : Some( "max_tokens".to_string() ),
@@ -476,7 +540,7 @@ async fn test_create_message_response_is_not_truncated_end_turn()
     r#type : "message".to_string(),
     role : "assistant".to_string(),
     content : vec![
-      the_module::ResponseContent { r#type : "text".to_string(), text : Some( "complete.".to_string() ) },
+      the_module::ResponseContent::Text { r#type : "text".to_string(), text : "complete.".to_string() },
     ],
     model : "claude-haiku-4-5-20251001".to_string(),
     stop_reason : Some( "end_turn".to_string() ),
@@ -564,8 +628,8 @@ async fn integration_messages_api_real_request_response_structures()
   assert!( response.stop_reason.is_some(), "Real API must provide stop reason" );
   
   // Verify response content structure
-  assert_eq!( response.content[0].r#type, "text" );
-  let content_text = response.content[0].text.as_ref()
+  assert_eq!( response.content[0].content_type(), "text" );
+  let content_text = response.content[0].text()
     .expect( "Real API text response must have text content" );
   assert!( content_text.contains( '6' ), "Math response should contain the answer" );
   
@@ -603,7 +667,7 @@ async fn integration_messages_api_real_serialization_roundtrip()
   };
 
   // Verify the real API understood our serialized request correctly
-  let content_text = response.content[0].text.as_ref()
+  let content_text = response.content[0].text()
     .expect( "Response must have text content" );
   assert!( content_text.to_lowercase().contains( "hello" ), 
     "API should respond with greeting, got : {content_text}" );

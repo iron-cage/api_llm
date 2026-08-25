@@ -116,8 +116,8 @@ async fn integration_messages_basic_text_generation()
   assert!( response.usage.output_tokens > 0, "Real API response must track output tokens" );
   
   // Verify actual content contains expected response
-  assert_eq!( response.content[0].r#type, "text" );
-  let content_text = response.content[0].text.as_ref().expect( "Response should have text content" );
+  assert_eq!( response.content[0].content_type(), "text" );
+  let content_text = response.content[0].text().expect( "Response should have text content" );
   assert!( content_text.contains( "Hello, World!" ), "Response should contain requested text" );
   
   println!( "✅ Basic integration test passed - API is working!" );
@@ -160,7 +160,7 @@ async fn integration_messages_with_system_prompt()
   assert!( response.usage.output_tokens > 0 );
   
   // System prompt should influence response length
-  let content_text = response.content[0].text.as_ref().expect( "Response should have text content" );
+  let content_text = response.content[0].text().expect( "Response should have text content" );
   let word_count = content_text.split_whitespace().count();
   assert!( word_count <= 7, "System prompt should limit response length, got : {content_text}" );
   
@@ -206,7 +206,7 @@ async fn integration_messages_conversation_flow()
   assert!( response.usage.input_tokens > 0 );
   
   // Verify conversation context is maintained
-  let content_text = response.content[0].text.as_ref().expect( "Response should have text content" );
+  let content_text = response.content[0].text().expect( "Response should have text content" );
   assert!( content_text.contains( "42" ), "Assistant should remember the number from conversation : {content_text}" );
   
   println!( "✅ Conversation integration test passed!" );
@@ -260,10 +260,10 @@ async fn integration_tool_calling_basic()
   println!( "   Response has {} content blocks", response.content.len() );
   for ( i, content ) in response.content.iter().enumerate()
   {
-    println!( "   Content {i}: type={}", content.r#type );
-    if content.r#type == "text"
+    println!( "   Content {i}: type={}", content.content_type() );
+    if content.is_text()
     {
-      if let Some( text ) = &content.text
+      if let Some( text ) = content.text()
       {
         println!( "     Text : {text}" );
       }
@@ -355,6 +355,6 @@ async fn integration_performance_response_time()
   
   println!( "✅ Performance integration test passed!" );
   println!( "   API response time : {duration:?}" );
-  let content_text = response.content[0].text.as_ref().expect( "Response should have text content" );
+  let content_text = response.content[0].text().expect( "Response should have text content" );
   println!( "   Response : {content_text}" );
 }

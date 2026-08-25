@@ -79,9 +79,9 @@ async fn main() -> Result< (), Box< dyn core::error::Error > >
   // Process and display the response
   if let Some( content ) = response.content.first()
   {
-    if content.r#type == "text"
+    if content.is_text()
     {
-      if let Some( text ) = &content.text
+      if let Some( text ) = content.text()
       {
         println!( "\n=== Claude Response ===" );
         println!( "{text}" );

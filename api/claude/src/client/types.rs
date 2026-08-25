@@ -602,10 +602,7 @@ mod private
     /// Get the first text content from the response
     pub fn text( &self ) -> Option< &str >
     {
-      self.content
-        .iter()
-        .find( | content | content.r#type == "text" )
-        .and_then( | content | content.text.as_deref() )
+      self.content.iter().find_map( ResponseContent::text )
     }
 
     /// Check if the response was truncated due to `max_tokens`
@@ -616,14 +613,121 @@ mod private
   }
 
   /// Content in response
+  ///
+  /// One-to-one mapping with the content-block shapes the Anthropic API can return.
+  /// Untagged so an unmodeled future block kind fails deserialization loudly instead
+  /// of silently dropping fields (see `api_claude/readme.md`'s API Transparency principle).
   #[ derive( Debug, Clone, Serialize, Deserialize, PartialEq ) ]
-  pub struct ResponseContent
+  #[ serde( untagged ) ]
+  pub enum ResponseContent
   {
-    /// Type of content
-    pub r#type : String,
-    /// Text content (only present for text content)
-    #[ serde( skip_serializing_if = "Option::is_none" ) ]
-    pub text : Option< String >,
+    /// Text content block
+    Text
+    {
+      /// Type field
+      r#type : String,
+      /// Text content
+      text : String,
+    },
+    /// Tool use content block
+    #[ cfg( feature = "tools" ) ]
+    ToolUse
+    {
+      /// Type field
+      r#type : String,
+      /// Tool use ID
+      id : String,
+      /// Tool name
+      name : String,
+      /// Tool input
+      input : serde_json::Value,
+    },
+  }
+
+  impl ResponseContent
+  {
+    /// Get the content type
+    #[ inline ]
+    #[ must_use ]
+    #[ allow( clippy::match_same_arms ) ] // Different enum variants with conditional compilation
+    pub fn content_type( &self ) -> &str
+    {
+      match self
+      {
+        ResponseContent::Text { r#type, .. } => r#type,
+        #[ cfg( feature = "tools" ) ]
+        ResponseContent::ToolUse { r#type, .. } => r#type,
+      }
+    }
+
+    /// Check if this is a text content block
+    #[ inline ]
+    #[ must_use ]
+    pub fn is_text( &self ) -> bool
+    {
+      matches!( self, ResponseContent::Text { .. } )
+    }
+
+    /// Check if this is a tool use content block
+    #[ cfg( feature = "tools" ) ]
+    #[ inline ]
+    #[ must_use ]
+    pub fn is_tool_use( &self ) -> bool
+    {
+      matches!( self, ResponseContent::ToolUse { .. } )
+    }
+
+    /// Get text content if this is a text block
+    #[ inline ]
+    #[ must_use ]
+    pub fn text( &self ) -> Option< &str >
+    {
+      match self
+      {
+        ResponseContent::Text { text, .. } => Some( text ),
+        #[ cfg( feature = "tools" ) ]
+        ResponseContent::ToolUse { .. } => None,
+      }
+    }
+
+    /// Get tool use ID if this is a tool use block
+    #[ cfg( feature = "tools" ) ]
+    #[ inline ]
+    #[ must_use ]
+    pub fn tool_use_id( &self ) -> Option< &str >
+    {
+      match self
+      {
+        ResponseContent::Text { .. } => None,
+        ResponseContent::ToolUse { id, .. } => Some( id ),
+      }
+    }
+
+    /// Get tool name if this is a tool use block
+    #[ cfg( feature = "tools" ) ]
+    #[ inline ]
+    #[ must_use ]
+    pub fn tool_name( &self ) -> Option< &str >
+    {
+      match self
+      {
+        ResponseContent::Text { .. } => None,
+        ResponseContent::ToolUse { name, .. } => Some( name ),
+      }
+    }
+
+    /// Get tool input if this is a tool use block
+    #[ cfg( feature = "tools" ) ]
+    #[ inline ]
+    #[ must_use ]
+    pub fn tool_input( &self ) -> Option< &serde_json::Value >
+    {
+      match self
+      {
+        ResponseContent::Text { .. } => None,
+        ResponseContent::ToolUse { input, .. } => Some( input ),
+      }
+    }
   }
 
   /// Usage statistics

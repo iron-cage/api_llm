@@ -54,7 +54,7 @@ pub fn calculate_average(numbers : &[i32]) -> f64
     println!("{}", "=".repeat(50));
     if let Some(text_content) = response.content.first()
     {
-        if let Some(text) = &text_content.text
+        if let Some(text) = text_content.text()
         {
             println!("{text}");
         }
